@@ -22,6 +22,7 @@ The pseudo-random generators are seeded, so every fixture is reproducible.
 
 ## Real data
 
-For benchmarking against real references and reads, see `benches/README.md`
-in the companion `sk2bGrow-paper` repository. Those datasets are downloaded on
-demand into that repository's `benches/work/`, which is git-ignored.
+For benchmarking against real references and reads, see
+`imports/20261003_sk2bgrow_current/benches/README.md` in the companion
+`sk2bGrow-paper` repository. Those datasets are downloaded on demand into that
+repository's `benches/work/`, which is git-ignored.

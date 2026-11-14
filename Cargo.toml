@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.74"
 license = "MIT"
-repository = "https://github.com/your-org/sk2bGrow"
+repository = "https://github.com/HuangShiLab/sk2bGrow"
 description = "PTR estimation from deterministic 2bRAD/TGT anchors (Type IIB restriction tags)"
 
 [workspace.dependencies]

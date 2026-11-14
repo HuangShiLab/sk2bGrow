@@ -38,7 +38,9 @@ The full argument, with the simulations behind it, is in
 [`docs/design/`](docs/design/).
 Claim-level wording rules, current limitations, the manuscript, benchmark
 results and the submission package are kept in the companion
-`sk2bGrow-paper` repository.
+`sk2bGrow-paper` repository. Historical benchmark scripts retained after the
+repository split are under its `imports/20261003_sk2bgrow_current/` provenance
+snapshot.
 
 ## Install
 
@@ -135,7 +137,8 @@ refreshed with three sequencing subsamples on the current implementation. In
 the all-finite view, anchors + V-fit reach mean Pearson r=0.911 at 0.5× and
 0.960 at 1×; FracMinHash + V-fit reaches 0.852 and 0.923. Shipped default QC
 still passes 0/16 media for sk2bGrow at both depths, so these are estimator
-results, not deployed-QC results. See `docs/PAPER_RESULTS.md` in the companion
+results, not deployed-QC results. See
+`imports/20261003_sk2bgrow_current/docs/PAPER_RESULTS.md` in the companion
 `sk2bGrow-paper` repository.
 
 ### Findings, and corrections to earlier ones

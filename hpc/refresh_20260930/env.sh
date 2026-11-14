@@ -3,6 +3,8 @@ set -euo pipefail
 export REFRESH_BASE=/lustre1/g/aos_shihuang/sk2bgrow-hpc/refresh_20260930
 export SRC="$REFRESH_BASE/src"
 export HPCDIR="$REFRESH_BASE/hpc/refresh_20260930"
+export PAPER=/lustre1/g/aos_shihuang/sk2bgrow-hpc/sk2bGrow-paper
+export PAPER_IMPORT="$PAPER/imports/20261003_sk2bgrow_current"
 export WORK="$REFRESH_BASE/work"
 export LOGS="$REFRESH_BASE/logs"
 export BIN="$SRC/target/release/sk2bgrow"
