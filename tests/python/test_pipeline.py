@@ -5,9 +5,9 @@ import json
 import numpy as np
 import pandas as pd
 import pytest
-
 from conftest import ENZYMES, GENOME_LEN, ORI, make_counts
-from sk2bgrow import cli, io as sk_io, report
+from sk2bgrow import cli, report
+from sk2bgrow import io as sk_io
 
 
 def build_db(tmp_path, ori=None, n_contigs=1):
@@ -17,20 +17,36 @@ def build_db(tmp_path, ori=None, n_contigs=1):
     for name in ENZYMES:
         bits |= 1 << sk_io.ENZYME_PANEL.index(name)
     contigs = [
-        {"id": i, "name": f"c{i}", "length": GENOME_LEN // n_contigs, "offset": i * (GENOME_LEN // n_contigs),
-         "kind": "Chromosome"}
+        {
+            "id": i,
+            "name": f"c{i}",
+            "length": GENOME_LEN // n_contigs,
+            "offset": i * (GENOME_LEN // n_contigs),
+            "kind": "Chromosome",
+        }
         for i in range(n_contigs)
     ]
     (db / "manifest.json").write_text(
         json.dumps(
             {
                 "format_version": 1,
-                "params": {"enzymes": bits, "gc_flank": 250, "min_contig_len": 500,
-                           "reject_ambiguous_tags": True, "sk2bgrow_version": "0.1.0"},
+                "params": {
+                    "enzymes": bits,
+                    "gc_flank": 250,
+                    "min_contig_len": 500,
+                    "reject_ambiguous_tags": True,
+                    "sk2bgrow_version": "0.1.0",
+                },
                 "genomes": [
-                    {"id": 0, "name": "ecoli", "taxonomy": "d__Bacteria;s__Escherichia coli",
-                     "contigs": contigs, "genome_len": GENOME_LEN,
-                     "ori": ori, "ori_confidence": 1.0 if ori else 0.0}
+                    {
+                        "id": 0,
+                        "name": "ecoli",
+                        "taxonomy": "d__Bacteria;s__Escherichia coli",
+                        "contigs": contigs,
+                        "genome_len": GENOME_LEN,
+                        "ori": ori,
+                        "ori_confidence": 1.0 if ori else 0.0,
+                    }
                 ],
                 "n_anchors": 0,
             }
@@ -47,8 +63,13 @@ def write_sample(tmp_path, df, sample, containment=0.98):
             {
                 "sample": sample,
                 "counting": {"reads_total": 1_000_000, "tag_matched": 900_000},
-                "em": {"iterations": 3, "converged": True,
-                       "genomes": [{"genome_id": 0, "containment": containment, "lambda": 8.0}]},
+                "em": {
+                    "iterations": 3,
+                    "converged": True,
+                    "genomes": [
+                        {"genome_id": 0, "containment": containment, "lambda": 8.0}
+                    ],
+                },
             }
         )
     )
@@ -58,7 +79,9 @@ def write_sample(tmp_path, df, sample, containment=0.98):
 @pytest.mark.parametrize("truth", [0.5, 1.0, 2.0])
 def test_pipeline_recovers_the_planted_ptr(tmp_path, truth):
     db = build_db(tmp_path)
-    counts = make_counts(log2_ptr=truth, per_anchor_depth=8.0, n_per_enzyme=1500, seed=11)
+    counts = make_counts(
+        log2_ptr=truth, per_anchor_depth=8.0, n_per_enzyme=1500, seed=11
+    )
     p = write_sample(tmp_path, counts, "S1")
     out = tmp_path / "out"
     rc = cli.main(["profile", str(p), "--db", str(db), "--output", str(out)])
@@ -89,7 +112,9 @@ def test_output_columns_stay_pilea_compatible(tmp_path):
 
 def test_known_ori_is_taken_from_the_manifest(tmp_path):
     db = build_db(tmp_path, ori=ORI)
-    p = write_sample(tmp_path, make_counts(log2_ptr=1.0, n_per_enzyme=1500, seed=13), "S1")
+    p = write_sample(
+        tmp_path, make_counts(log2_ptr=1.0, n_per_enzyme=1500, seed=13), "S1"
+    )
     out = tmp_path / "out"
     cli.main(["profile", str(p), "--db", str(db), "--output", str(out)])
     per_enzyme = pd.read_csv(out / "per_enzyme.tsv", sep="\t")
@@ -123,7 +148,10 @@ def test_two_samples_produce_two_rows_and_a_delta(tmp_path):
     p0 = write_sample(tmp_path, slow, "T0")
     p1 = write_sample(tmp_path, fast, "T1")
     out = tmp_path / "out"
-    assert cli.main(["profile", str(p0), str(p1), "--db", str(db), "--output", str(out)]) == 0
+    assert (
+        cli.main(["profile", str(p0), str(p1), "--db", str(db), "--output", str(out)])
+        == 0
+    )
 
     res = pd.read_csv(out / "output.tsv", sep="\t", na_values=["NA"])
     assert len(res) == 2
@@ -132,7 +160,19 @@ def test_two_samples_produce_two_rows_and_a_delta(tmp_path):
     assert t1 > t0 + 1.0
 
     delta = tmp_path / "delta.tsv"
-    assert cli.main(["dynamics", str(out / "output.tsv"), "--output", str(delta), "--baseline", "T0"]) == 0
+    assert (
+        cli.main(
+            [
+                "dynamics",
+                str(out / "output.tsv"),
+                "--output",
+                str(delta),
+                "--baseline",
+                "T0",
+            ]
+        )
+        == 0
+    )
     d = pd.read_csv(delta, sep="\t")
     assert d["delta_log2_ptr"].iloc[0] == pytest.approx(t1 - t0, abs=1e-6)
     assert d["p"].iloc[0] < 0.01
@@ -184,9 +224,22 @@ def test_a_deviant_enzyme_fails_the_consistency_gate(tmp_path):
 
 def test_qc_flags_low_coverage_without_dropping_the_row(tmp_path):
     db = build_db(tmp_path)
-    p = write_sample(tmp_path, make_counts(per_anchor_depth=1.2, n_per_enzyme=1500, seed=19), "S1")
+    p = write_sample(
+        tmp_path, make_counts(per_anchor_depth=1.2, n_per_enzyme=1500, seed=19), "S1"
+    )
     out = tmp_path / "out"
-    cli.main(["profile", str(p), "--db", str(db), "--output", str(out), "--min-coverage", "5"])
+    cli.main(
+        [
+            "profile",
+            str(p),
+            "--db",
+            str(db),
+            "--output",
+            str(out),
+            "--min-coverage",
+            "5",
+        ]
+    )
     row = pd.read_csv(out / "output.tsv", sep="\t", na_values=["NA"]).iloc[0]
     assert not bool(row["pass_qc"])
     assert "coverage" in row["qc_reason"]
@@ -204,6 +257,17 @@ def test_fragmented_auto_refuses_and_explicit_sorted_is_available(tmp_path):
     assert "choose --method sorted explicitly" in per_enzyme["note"].iloc[0]
 
     explicit_out = tmp_path / "out-sorted"
-    cli.main(["profile", str(p), "--db", str(db), "--output", str(explicit_out), "--method", "sorted"])
+    cli.main(
+        [
+            "profile",
+            str(p),
+            "--db",
+            str(db),
+            "--output",
+            str(explicit_out),
+            "--method",
+            "sorted",
+        ]
+    )
     explicit = pd.read_csv(explicit_out / "per_enzyme.tsv", sep="\t")
     assert (explicit["method"] == "sorted_ransac").all()

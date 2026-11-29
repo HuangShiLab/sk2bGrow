@@ -15,7 +15,13 @@ elif [[ -x "$ROOT/target/release/sk2bgrow" ]]; then
 else
     BIN="$ROOT/target/debug/sk2bgrow"
 fi
-PY="${PY:-python3}"
+if [[ -n "${PY:-}" ]]; then
+    PY="$PY"
+elif [[ -x "$ROOT/.venv/bin/python" ]]; then
+    PY="$ROOT/.venv/bin/python"
+else
+    PY="python3"
+fi
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/sk2bgrow-smoke.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 

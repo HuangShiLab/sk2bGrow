@@ -35,7 +35,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-__all__ = ["FusionResult", "fuse", "fuse_table", "MIN_ANCHORS_PER_ENZYME"]
+__all__ = ["MIN_ANCHORS_PER_ENZYME", "FusionResult", "fuse", "fuse_table"]
 
 #: Below this many anchors an enzyme's estimate is treated as uninformative and
 #: excluded before fusion. The report's density table shows PpiI and PsrI at
@@ -231,7 +231,7 @@ def fuse_table(
             na[enzyme] = int(r.get("n_anchors", 0))
         res = fuse(est, err, na, alpha=alpha, min_anchors=min_anchors, random_effects=random_effects)
         res.excluded.update(pre_excluded)
-        n_attempted = int(len(grp))
+        n_attempted = len(grp)
 
         used = grp[grp["enzyme"].isin(res.used)]
         lo, hi = res.ci()

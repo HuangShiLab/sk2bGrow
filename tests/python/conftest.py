@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "python"))
 
-from sk2bgrow import io as sk_io  # noqa: E402
+from sk2bgrow import io as sk_io
 
 GENOME_LEN = 4_641_652
 ORI = 3_923_883
@@ -42,7 +42,11 @@ def make_counts(
         d = np.minimum(wrapped, GENOME_LEN - wrapped)
         log2_copy = -log2_ptr * d / (GENOME_LEN / 2)
         gc = rng.uniform(0.40, 0.60, size=n_per_enzyme)
-        eff = rng.lognormal(-0.5 * sigma_eff**2, sigma_eff, size=n_per_enzyme) if sigma_eff > 0 else 1.0
+        eff = (
+            rng.lognormal(-0.5 * sigma_eff**2, sigma_eff, size=n_per_enzyme)
+            if sigma_eff > 0
+            else 1.0
+        )
         lam = per_anchor_depth * np.exp2(log2_copy + gc_slope * (gc - 0.5)) * eff
         rows.append(
             pd.DataFrame(
@@ -63,7 +67,9 @@ def make_counts(
             )
         )
     df = pd.concat(rows, ignore_index=True)
-    df["gc"] = np.where(df["local_gc"] == sk_io.GC_UNDEFINED, np.nan, df["local_gc"] / 200.0)
+    df["gc"] = np.where(
+        df["local_gc"] == sk_io.GC_UNDEFINED, np.nan, df["local_gc"] / 200.0
+    )
     df["usable"] = (df["flags"] & sk_io.FLAG_USABLE_MASK) == 0
     return df
 
@@ -75,8 +81,13 @@ def manifest() -> sk_io.DbManifest:
         gc_flank=250,
         genomes={
             0: sk_io.GenomeInfo(
-                id=0, name="ecoli", genome_len=GENOME_LEN, n_contigs=1,
-                taxonomy="d__Bacteria;s__Escherichia coli", ori=None, ori_confidence=0.0,
+                id=0,
+                name="ecoli",
+                genome_len=GENOME_LEN,
+                n_contigs=1,
+                taxonomy="d__Bacteria;s__Escherichia coli",
+                ori=None,
+                ori_confidence=0.0,
             )
         },
         version="0.1.0",
@@ -89,7 +100,11 @@ def manifest_with_ori(manifest) -> sk_io.DbManifest:
     return sk_io.DbManifest(
         enzymes=manifest.enzymes,
         gc_flank=manifest.gc_flank,
-        genomes={0: sk_io.GenomeInfo(g.id, g.name, g.genome_len, g.n_contigs, g.taxonomy, ORI, 1.0)},
+        genomes={
+            0: sk_io.GenomeInfo(
+                g.id, g.name, g.genome_len, g.n_contigs, g.taxonomy, ORI, 1.0
+            )
+        },
         version=manifest.version,
     )
 
@@ -100,6 +115,8 @@ def fragmented_manifest(manifest) -> sk_io.DbManifest:
     return sk_io.DbManifest(
         enzymes=manifest.enzymes,
         gc_flank=manifest.gc_flank,
-        genomes={0: sk_io.GenomeInfo(g.id, g.name, g.genome_len, 350, g.taxonomy, None, 0.0)},
+        genomes={
+            0: sk_io.GenomeInfo(g.id, g.name, g.genome_len, 350, g.taxonomy, None, 0.0)
+        },
         version=manifest.version,
     )

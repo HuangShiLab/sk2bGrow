@@ -1,7 +1,7 @@
 # sk2bGrow — development tasks.
 .PHONY: help build release test test-rust test-py fmt lint clean smoke sim install
 
-PY ?= python3
+PY ?= $(shell if [ -x .venv/bin/python ]; then printf '%s' .venv/bin/python; else command -v python3; fi)
 CARGO ?= cargo
 
 help:
@@ -43,7 +43,7 @@ fmt:
 
 lint:
 	$(CARGO) clippy --workspace --all-targets -- -D warnings
-	-$(PY) -m ruff check python tests
+	$(PY) -m ruff check python tests
 
 clean:
 	$(CARGO) clean

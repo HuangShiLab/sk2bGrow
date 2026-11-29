@@ -3,7 +3,6 @@
 import numpy as np
 import pandas as pd
 import pytest
-
 from sk2bgrow import fusion
 
 
@@ -31,7 +30,9 @@ def test_precise_enzymes_get_more_weight():
     # itself; these two estimates are heterogeneous enough that "auto" would
     # (correctly) escalate to random effects and flatten the weights.
     r = fusion.fuse(est, err, {"A": 500, "B": 500}, random_effects="never")
-    assert r.log2_ptr == pytest.approx((1.0 / 0.01 + 2.0 / 0.04) / (1 / 0.01 + 1 / 0.04))
+    assert r.log2_ptr == pytest.approx(
+        (1.0 / 0.01 + 2.0 / 0.04) / (1 / 0.01 + 1 / 0.04)
+    )
     assert r.log2_ptr == pytest.approx(1.2, abs=1e-9)
 
 
@@ -135,11 +136,22 @@ def test_fuse_table_groups_by_sample_and_genome():
         for i, enzyme in enumerate(["BcgI", "AlfI", "CjeI"]):
             rows.append(
                 {
-                    "sample": sample, "genome_id": 0, "genome": "ecoli", "enzyme": enzyme,
-                    "log2_ptr": 1.0 + 0.01 * i, "se": 0.05, "n_anchors": 500,
-                    "n_windows_used": 12, "ori": 3_923_883, "ori_confidence": 0.9,
-                    "mean_rate": 8.0, "mean_dispersion": 1.1, "mean_detected_fraction": 0.98,
-                    "method": "v_shape", "ok": True, "note": "",
+                    "sample": sample,
+                    "genome_id": 0,
+                    "genome": "ecoli",
+                    "enzyme": enzyme,
+                    "log2_ptr": 1.0 + 0.01 * i,
+                    "se": 0.05,
+                    "n_anchors": 500,
+                    "n_windows_used": 12,
+                    "ori": 3_923_883,
+                    "ori_confidence": 0.9,
+                    "mean_rate": 8.0,
+                    "mean_dispersion": 1.1,
+                    "mean_detected_fraction": 0.98,
+                    "method": "v_shape",
+                    "ok": True,
+                    "note": "",
                 }
             )
     out = fusion.fuse_table(pd.DataFrame(rows))
@@ -152,13 +164,42 @@ def test_fuse_table_groups_by_sample_and_genome():
 
 def test_fuse_table_carries_failed_fits_into_excluded():
     rows = [
-        {"sample": "S1", "genome_id": 0, "genome": "g", "enzyme": "BcgI", "log2_ptr": 1.0, "se": 0.05,
-         "n_anchors": 500, "n_windows_used": 10, "ori": 1, "ori_confidence": 1.0, "mean_rate": 5,
-         "mean_dispersion": 1, "mean_detected_fraction": 1, "method": "v_shape", "ok": True, "note": ""},
-        {"sample": "S1", "genome_id": 0, "genome": "g", "enzyme": "PpiI", "log2_ptr": np.nan, "se": np.nan,
-         "n_anchors": 12, "n_windows_used": 1, "ori": np.nan, "ori_confidence": np.nan, "mean_rate": np.nan,
-         "mean_dispersion": np.nan, "mean_detected_fraction": np.nan, "method": "none", "ok": False,
-         "note": "only 1 windows after outlier trimming"},
+        {
+            "sample": "S1",
+            "genome_id": 0,
+            "genome": "g",
+            "enzyme": "BcgI",
+            "log2_ptr": 1.0,
+            "se": 0.05,
+            "n_anchors": 500,
+            "n_windows_used": 10,
+            "ori": 1,
+            "ori_confidence": 1.0,
+            "mean_rate": 5,
+            "mean_dispersion": 1,
+            "mean_detected_fraction": 1,
+            "method": "v_shape",
+            "ok": True,
+            "note": "",
+        },
+        {
+            "sample": "S1",
+            "genome_id": 0,
+            "genome": "g",
+            "enzyme": "PpiI",
+            "log2_ptr": np.nan,
+            "se": np.nan,
+            "n_anchors": 12,
+            "n_windows_used": 1,
+            "ori": np.nan,
+            "ori_confidence": np.nan,
+            "mean_rate": np.nan,
+            "mean_dispersion": np.nan,
+            "mean_detected_fraction": np.nan,
+            "method": "none",
+            "ok": False,
+            "note": "only 1 windows after outlier trimming",
+        },
     ]
     out = fusion.fuse_table(pd.DataFrame(rows))
     assert out["n_enzymes"].iloc[0] == 1

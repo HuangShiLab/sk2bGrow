@@ -4,18 +4,31 @@ Both exist because a fixed policy quietly discards the sparse half of the panel,
 which would defeat the point of a 16-enzyme design.
 """
 
+from itertools import pairwise
+
 import numpy as np
 import pandas as pd
-import pytest
-
 from conftest import ENZYMES, GENOME_LEN, ORI, make_counts
 from sk2bgrow import fit, ztp
 
 # Anchors per Mb on E. coli K-12, from design report table 4.1.
 ECOLI_DENSITY = {
-    "PpiI": 73, "BplI": 83, "PsrI": 92, "AloI": 112, "CspCI": 132, "FalI": 158,
-    "BaeI": 171, "BsaXI": 212, "Bsp24I": 351, "AlfI": 436, "BslFI": 576,
-    "BcgI": 632, "HaeIV": 745, "CjePI": 1701, "CjeI": 1910, "Hin4I": 1650,
+    "PpiI": 73,
+    "BplI": 83,
+    "PsrI": 92,
+    "AloI": 112,
+    "CspCI": 132,
+    "FalI": 158,
+    "BaeI": 171,
+    "BsaXI": 212,
+    "Bsp24I": 351,
+    "AlfI": 436,
+    "BslFI": 576,
+    "BcgI": 632,
+    "HaeIV": 745,
+    "CjePI": 1701,
+    "CjeI": 1910,
+    "Hin4I": 1650,
 }
 ECOLI_MB = 4.64
 
@@ -44,7 +57,7 @@ def test_auto_sizing_is_bounded_at_both_ends():
 
 def test_auto_sizing_is_monotone_in_anchor_count():
     sizes = [ztp.auto_window_size(n) for n in range(50, 5_000, 50)]
-    assert all(b >= a for a, b in zip(sizes, sizes[1:]))
+    assert all(b >= a for a, b in pairwise(sizes))
 
 
 def test_sparse_and_dense_enzymes_both_get_windows():
@@ -84,7 +97,9 @@ def test_shared_ori_pins_every_enzyme_to_one_coordinate(manifest):
     assert shared["ori"].nunique() == 1, "enzymes were fitted at different origins"
 
     per_enzyme = fit.fit_windows(windows, manifest, shared_ori=False)
-    assert per_enzyme["ori"].nunique() > 1, "the per-enzyme path should search independently"
+    assert per_enzyme["ori"].nunique() > 1, (
+        "the per-enzyme path should search independently"
+    )
 
 
 def test_pooling_locates_the_origin_better_than_any_single_enzyme(manifest):
@@ -103,9 +118,14 @@ def test_pooling_locates_the_origin_better_than_any_single_enzyme(manifest):
 
     independent = fit.fit_windows(windows, manifest, shared_ori=False)
     per_enzyme_err = np.median(
-        [fit.circular_distance(np.array([o]), ORI, GENOME_LEN)[0] for o in independent["ori"].dropna()]
+        [
+            fit.circular_distance(np.array([o]), ORI, GENOME_LEN)[0]
+            for o in independent["ori"].dropna()
+        ]
     )
-    assert pooled_err <= per_enzyme_err, f"pooled {pooled_err/1e3:.0f} kb vs per-enzyme median {per_enzyme_err/1e3:.0f} kb"
+    assert pooled_err <= per_enzyme_err, (
+        f"pooled {pooled_err / 1e3:.0f} kb vs per-enzyme median {per_enzyme_err / 1e3:.0f} kb"
+    )
 
 
 def test_a_curated_ori_overrides_the_search(manifest_with_ori):
@@ -121,7 +141,9 @@ def test_find_shared_ori_centres_each_enzyme_first():
     df = make_counts(log2_ptr=1.0, n_per_enzyme=900, enzymes=tuple(ENZYMES), seed=8)
     # Give one enzyme 8x the depth: a pooled fit that ignored the offset would
     # be dragged toward that enzyme's windows.
-    df.loc[df["enzyme"] == "AlfI", "count"] = df.loc[df["enzyme"] == "AlfI", "count"] * 8
+    df.loc[df["enzyme"] == "AlfI", "count"] = (
+        df.loc[df["enzyme"] == "AlfI", "count"] * 8
+    )
     windows = ztp.window_rates(df, anchors_per_window=60)
     ori, _ = fit.find_shared_ori(windows, GENOME_LEN)
     assert fit.circular_distance(np.array([ori]), ORI, GENOME_LEN)[0] < 300_000

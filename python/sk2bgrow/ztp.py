@@ -33,17 +33,17 @@ from scipy import optimize, special
 
 __all__ = [
     "MIN_ALPHA",
+    "WindowRate",
+    "ZtnbFit",
+    "ZtpMixture",
+    "auto_window_size",
+    "estimate_window_rate",
+    "fit_ztnb",
+    "fit_ztp_mixture",
+    "solve_ztp_lambda",
+    "window_rates",
     "ztp_mean",
     "ztp_var",
-    "solve_ztp_lambda",
-    "auto_window_size",
-    "ZtpMixture",
-    "fit_ztp_mixture",
-    "ZtnbFit",
-    "fit_ztnb",
-    "WindowRate",
-    "estimate_window_rate",
-    "window_rates",
 ]
 
 _EPS = 1e-12
@@ -52,6 +52,7 @@ _EPS = 1e-12
 # --------------------------------------------------------------------------
 # zero-truncated Poisson primitives
 # --------------------------------------------------------------------------
+
 
 def ztp_logpmf(k: np.ndarray, lam: float) -> np.ndarray:
     """log P(X = k | X >= 1) for a Poisson with rate ``lam``.
@@ -141,6 +142,7 @@ def solve_ztp_lambda(observed_mean: float, upper: float = 1e6, tol: float = 1e-1
 # ZTP mixture, fitted by EM with BIC model selection
 # --------------------------------------------------------------------------
 
+
 @dataclass
 class ZtpMixture:
     """A fitted mixture of zero-truncated Poissons."""
@@ -157,7 +159,7 @@ class ZtpMixture:
 
     @property
     def n_components(self) -> int:
-        return int(len(self.lambdas))
+        return len(self.lambdas)
 
     @property
     def dominant(self) -> int:
@@ -271,6 +273,7 @@ def fit_ztp_mixture(
 # zero-truncated negative binomial
 # --------------------------------------------------------------------------
 
+
 @dataclass
 class ZtnbFit:
     """A zero-truncated negative binomial, parameterised by mean and dispersion."""
@@ -325,7 +328,7 @@ def _ztnb_logpmf(k: np.ndarray, mu: float, alpha: float) -> np.ndarray:
     log_p = -np.log1p(mu / r)
     log_q = np.log(mu) - np.log(r) - np.log1p(mu / r)
     log_nb = _log_rising(np.asarray(k), r) - special.gammaln(k + 1.0) + r * log_p + k * log_q
-    log_zero = r * log_p                        # log P(X = 0)
+    log_zero = r * log_p  # log P(X = 0)
     return log_nb - np.log1p(-np.exp(min(log_zero, -_EPS)))
 
 
@@ -380,6 +383,7 @@ def ztnb_var(mu: float, alpha: float) -> float:
 # --------------------------------------------------------------------------
 # the public per-window estimate
 # --------------------------------------------------------------------------
+
 
 @dataclass
 class WindowRate:
@@ -572,10 +576,27 @@ def window_rates(
     if df.empty:
         return pd.DataFrame(
             columns=[
-                "sample", "genome_id", "genome", "enzyme", "window", "contig_id",
-                "start", "end", "global_mid", "n_anchors", "n_positive",
-                "anchors_per_window", "detected_fraction", "rate", "se", "log2_rate", "log2_se",
-                "model", "dispersion", "mean_gc", "mean_gc_offset",
+                "sample",
+                "genome_id",
+                "genome",
+                "enzyme",
+                "window",
+                "contig_id",
+                "start",
+                "end",
+                "global_mid",
+                "n_anchors",
+                "n_positive",
+                "anchors_per_window",
+                "detected_fraction",
+                "rate",
+                "se",
+                "log2_rate",
+                "log2_se",
+                "model",
+                "dispersion",
+                "mean_gc",
+                "mean_gc_offset",
             ]
         )
 
@@ -584,9 +605,7 @@ def window_rates(
     for keys, grp in df.groupby(group_cols, sort=True):
         grp = grp.sort_values(["contig_id", "position"])
         n_per_window = (
-            auto_window_size(len(grp), window_cap)
-            if isinstance(anchors_per_window, str)
-            else int(anchors_per_window)
+            auto_window_size(len(grp), window_cap) if isinstance(anchors_per_window, str) else int(anchors_per_window)
         )
         if use_precomputed_windows:
             grp = grp[grp["window_id"] != 0xFFFFFFFF]
@@ -634,9 +653,7 @@ def window_rates(
                     "mean_gc": float(np.nanmean(wg["gc"].to_numpy())) if "gc" in wg else np.nan,
                     # Mean anchor-level GC offset, so gc_bias.apply_to_windows can
                     # correct at anchor resolution rather than on the window mean GC.
-                    "mean_gc_offset": (
-                        float(np.nanmean(wg["gc_offset"].to_numpy())) if "gc_offset" in wg else np.nan
-                    ),
+                    "mean_gc_offset": (float(np.nanmean(wg["gc_offset"].to_numpy())) if "gc_offset" in wg else np.nan),
                 }
             )
     return pd.DataFrame(rows)

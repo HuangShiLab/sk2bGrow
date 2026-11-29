@@ -9,9 +9,9 @@ intermediate inspectable with ``head``.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
 import numpy as np
 import pandas as pd
@@ -134,8 +134,22 @@ class DbManifest:
 
 #: Panel order, mirroring ``sk2bgrow_core::enzyme::PANEL``. Index == enzyme_idx.
 ENZYME_PANEL = [
-    "BcgI", "AlfI", "AloI", "BaeI", "BplI", "BsaXI", "BslFI", "Bsp24I",
-    "CjeI", "CjePI", "CspCI", "FalI", "HaeIV", "Hin4I", "PpiI", "PsrI",
+    "BcgI",
+    "AlfI",
+    "AloI",
+    "BaeI",
+    "BplI",
+    "BsaXI",
+    "BslFI",
+    "Bsp24I",
+    "CjeI",
+    "CjePI",
+    "CspCI",
+    "FalI",
+    "HaeIV",
+    "Hin4I",
+    "PpiI",
+    "PsrI",
 ]
 
 
@@ -194,7 +208,7 @@ def concat_counts(paths: Iterable[str | Path]) -> pd.DataFrame:
         df = read_counts(p)
         this_key = (
             int(df["genome_id"].nunique()),
-            int(len(df)),
+            len(df),
             int(df["position"].sum()),
         )
         if key is None:

@@ -17,7 +17,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-
 from sk2bgrow.fusion import fuse, fuse_table
 
 
@@ -76,7 +75,9 @@ def test_fused_table_carries_ok():
     assert "ok" in out.columns
     assert bool(out["ok"].iloc[0]) is True
 
-    empty = fuse_table(pd.DataFrame([enz("BcgI", np.nan, np.nan, ok=False, note="no gradient")]))
+    empty = fuse_table(
+        pd.DataFrame([enz("BcgI", np.nan, np.nan, ok=False, note="no gradient")])
+    )
     assert bool(empty["ok"].iloc[0]) is False
 
 
@@ -117,7 +118,9 @@ def test_negative_r2_is_carried_forward():
 # --------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="no coverage gate exists anywhere in fit or fuse")
+@pytest.mark.xfail(
+    strict=True, reason="no coverage gate exists anywhere in fit or fuse"
+)
 def test_trace_coverage_estimate_is_withheld():
     """A genome at 0.02 counts per anchor should not receive a PTR estimate.
 
@@ -129,7 +132,9 @@ def test_trace_coverage_estimate_is_withheld():
     assert bool(out["ok"].iloc[0]) is False
 
 
-@pytest.mark.xfail(strict=True, reason="coverage averages surviving enzymes only, unweighted")
+@pytest.mark.xfail(
+    strict=True, reason="coverage averages surviving enzymes only, unweighted"
+)
 def test_reported_coverage_is_not_survivorship_biased():
     """``coverage`` must describe the genome, not the enzymes that succeeded.
 
@@ -139,8 +144,16 @@ def test_reported_coverage_is_not_survivorship_biased():
     """
     rows = [enz("BcgI", 0.4, 0.2, rate=1.6), enz("AlfI", 0.45, 0.25, rate=1.5)]
     rows += [
-        enz(f"E{i}", np.nan, np.nan, n_anchors=300, n_windows=3, rate=0.05, ok=False,
-            note="fewer than 5 usable windows")
+        enz(
+            f"E{i}",
+            np.nan,
+            np.nan,
+            n_anchors=300,
+            n_windows=3,
+            rate=0.05,
+            ok=False,
+            note="fewer than 5 usable windows",
+        )
         for i in range(14)
     ]
     truth = float(np.mean([r["mean_rate"] for r in rows]))
@@ -148,7 +161,9 @@ def test_reported_coverage_is_not_survivorship_biased():
     assert out["coverage"].iloc[0] == pytest.approx(truth, rel=0.25)
 
 
-@pytest.mark.xfail(strict=True, reason="fuse ignores r2; fit's ok flag is only a sign check")
+@pytest.mark.xfail(
+    strict=True, reason="fuse ignores r2; fit's ok flag is only a sign check"
+)
 def test_worse_than_constant_fit_is_excluded_from_fusion():
     """An enzyme whose fit is worse than a constant should not be fused in.
 

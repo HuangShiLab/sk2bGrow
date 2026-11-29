@@ -52,11 +52,11 @@ import pandas as pd
 from .gc_bias import tukey_mask
 
 __all__ = [
-    "circular_distance",
     "PtrFit",
+    "circular_distance",
+    "find_shared_ori",
     "fit_sorted_ransac",
     "fit_v_shape",
-    "find_shared_ori",
     "fit_windows",
 ]
 
@@ -349,8 +349,9 @@ def fit_v_shape(
             profile.append((o, best_here))
 
         if best is None:
-            return PtrFit(np.nan, np.nan, "v_shape", n, ok=False,
-                          note="no downhill origin: profile has no replication gradient")
+            return PtrFit(
+                np.nan, np.nan, "v_shape", n, ok=False, note="no downhill origin: profile has no replication gradient"
+            )
 
         _, o, k, beta, cov, sse, red, log2_ptr, var = best
 
@@ -508,7 +509,7 @@ def fit_windows(
         keep = tukey_mask(y, k=tukey_k)
         grp = grp[keep]
         y = y[keep]
-        n = int(len(grp))
+        n = len(grp)
 
         ori, ori_conf = ori_by_genome.get(
             (sample, int(genome_id)),
@@ -533,9 +534,15 @@ def fit_windows(
             fit = fit_sorted_ransac(y)
             if method == "auto":
                 fit = PtrFit(
-                    np.nan, np.nan, "none", n, ok=False,
-                    note=(f"fragmented reference ({info.n_contigs} contigs); "
-                          "scaffold and use --method v_shape, or choose --method sorted explicitly"),
+                    np.nan,
+                    np.nan,
+                    "none",
+                    n,
+                    ok=False,
+                    note=(
+                        f"fragmented reference ({info.n_contigs} contigs); "
+                        "scaffold and use --method v_shape, or choose --method sorted explicitly"
+                    ),
                 )
 
         rows.append(

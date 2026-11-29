@@ -19,8 +19,8 @@ Two views are provided:
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 import numpy as np
 import pandas as pd
@@ -28,7 +28,7 @@ from scipy import stats
 
 from . import io as sk_io
 
-__all__ = ["read_outputs", "ptr_matrix", "delta_ptr", "anchor_matrix", "trend_test"]
+__all__ = ["anchor_matrix", "delta_ptr", "ptr_matrix", "read_outputs", "trend_test"]
 
 
 def read_outputs(paths: Iterable[str | Path]) -> pd.DataFrame:
@@ -142,7 +142,9 @@ def _bh(p: np.ndarray) -> np.ndarray:
     return q
 
 
-def anchor_matrix(count_tables: Iterable[str | Path], genome: str | None = None, usable_only: bool = True) -> pd.DataFrame:
+def anchor_matrix(
+    count_tables: Iterable[str | Path], genome: str | None = None, usable_only: bool = True
+) -> pd.DataFrame:
     """Build the anchor x sample count matrix.
 
     Rows are anchors keyed by ``genome:contig:position:enzyme`` — stable across
@@ -182,8 +184,16 @@ def trend_test(deltas: pd.DataFrame, time_column: str = "timepoint") -> pd.DataF
     for genome, grp in deltas.groupby("genome", sort=True):
         g = grp[np.isfinite(grp[time_column].astype(float))] if time_column in grp else grp.iloc[0:0]
         if len(g) < 3:
-            rows.append({"genome": genome, "slope": np.nan, "se": np.nan, "p": np.nan, "n": len(g),
-                         "note": "fewer than 3 timepoints"})
+            rows.append(
+                {
+                    "genome": genome,
+                    "slope": np.nan,
+                    "se": np.nan,
+                    "p": np.nan,
+                    "n": len(g),
+                    "note": "fewer than 3 timepoints",
+                }
+            )
             continue
         t = g[time_column].to_numpy(dtype=float)
         y = g["log2_ptr"].to_numpy(dtype=float)
@@ -206,7 +216,7 @@ def trend_test(deltas: pd.DataFrame, time_column: str = "timepoint") -> pd.DataF
                 "se": se,
                 "t": float(tstat) if np.isfinite(tstat) else np.nan,
                 "p": float(2.0 * stats.t.sf(abs(tstat), dof)) if np.isfinite(tstat) else np.nan,
-                "n": int(len(t)),
+                "n": len(t),
                 "note": "",
             }
         )

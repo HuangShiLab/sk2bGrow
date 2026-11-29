@@ -30,7 +30,7 @@ import numpy as np
 import pandas as pd
 from statsmodels.nonparametric.smoothers_lowess import lowess
 
-__all__ = ["GcCurve", "fit_curves", "add_anchor_offsets", "apply_to_windows", "tukey_mask", "enzyme_efficiency"]
+__all__ = ["GcCurve", "add_anchor_offsets", "apply_to_windows", "enzyme_efficiency", "fit_curves", "tukey_mask"]
 
 _PSEUDO = 0.5
 
@@ -65,7 +65,9 @@ class GcCurve:
         return np.where(np.isfinite(gc), out, 0.0)
 
 
-def fit_curves(counts: pd.DataFrame, frac: float = 0.4, min_anchors: int = 100, usable_only: bool = True) -> dict[str, GcCurve]:
+def fit_curves(
+    counts: pd.DataFrame, frac: float = 0.4, min_anchors: int = 100, usable_only: bool = True
+) -> dict[str, GcCurve]:
     """Fit one loess curve per enzyme.
 
     Anchors with zero counts are kept: a GC neighbourhood that is systematically
@@ -122,7 +124,7 @@ def fit_curves(counts: pd.DataFrame, frac: float = 0.4, min_anchors: int = 100, 
             enzyme=str(enzyme),
             gc=xs,
             log2_offset=offset,
-            n_anchors=int(len(grp)),
+            n_anchors=len(grp),
             amplitude=float(np.ptp(offset)),
             shrinkage=shrink,
             r2=float(r2),
@@ -194,7 +196,9 @@ def enzyme_efficiency(counts: pd.DataFrame, usable_only: bool = True) -> pd.Data
     """
     df = counts[counts["usable"]] if usable_only else counts
     if df.empty:
-        return pd.DataFrame(columns=["sample", "genome_id", "enzyme", "median_count", "mean_count", "n_anchors", "rel_efficiency"])
+        return pd.DataFrame(
+            columns=["sample", "genome_id", "enzyme", "median_count", "mean_count", "n_anchors", "rel_efficiency"]
+        )
     g = (
         df.groupby(["sample", "genome_id", "enzyme"], sort=True)["count"]
         .agg(median_count="median", mean_count="mean", n_anchors="size")

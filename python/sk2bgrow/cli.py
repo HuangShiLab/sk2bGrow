@@ -15,7 +15,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import __version__, dynamics, fit, fusion, gc_bias, io as sk_io, report, simulate, ztp
+from . import __version__, dynamics, fit, fusion, gc_bias, report, simulate, ztp
+from . import io as sk_io
 
 
 def _profile(args: argparse.Namespace) -> int:
@@ -26,16 +27,22 @@ def _profile(args: argparse.Namespace) -> int:
     outdir.mkdir(parents=True, exist_ok=True)
 
     counts = sk_io.concat_counts(args.counts)
-    print(f"[sk2bgrow.py] {len(counts):,} anchor rows, {counts['sample'].nunique()} sample(s), "
-          f"{counts['genome'].nunique()} genome(s)", file=sys.stderr)
+    print(
+        f"[sk2bgrow.py] {len(counts):,} anchor rows, {counts['sample'].nunique()} sample(s), "
+        f"{counts['genome'].nunique()} genome(s)",
+        file=sys.stderr,
+    )
 
     if args.gc_correct:
         curves = gc_bias.fit_curves(counts, frac=args.loess_frac)
         counts = gc_bias.add_anchor_offsets(counts, curves)
         if curves:
             worst = max(curves.values(), key=lambda c: c.amplitude)
-            print(f"[sk2bgrow.py] GC curves for {len(curves)} enzyme(s); "
-                  f"largest amplitude {worst.amplitude:.2f} log2 ({worst.enzyme})", file=sys.stderr)
+            print(
+                f"[sk2bgrow.py] GC curves for {len(curves)} enzyme(s); "
+                f"largest amplitude {worst.amplitude:.2f} log2 ({worst.enzyme})",
+                file=sys.stderr,
+            )
         else:
             print("[sk2bgrow.py] no enzyme had enough anchors for a GC curve; skipping correction", file=sys.stderr)
 
@@ -128,19 +135,27 @@ def _simulate(args: argparse.Namespace) -> int:
 
 def _manifest(args: argparse.Namespace) -> int:
     m = sk_io.read_manifest(args.db)
-    print(json.dumps(
-        {
-            "version": m.version,
-            "enzymes": m.enzymes,
-            "gc_flank": m.gc_flank,
-            "genomes": [
-                {"id": g.id, "name": g.name, "len": g.genome_len, "contigs": g.n_contigs,
-                 "ori": g.ori, "contiguous": g.is_contiguous}
-                for g in m.genomes.values()
-            ],
-        },
-        indent=2,
-    ))
+    print(
+        json.dumps(
+            {
+                "version": m.version,
+                "enzymes": m.enzymes,
+                "gc_flank": m.gc_flank,
+                "genomes": [
+                    {
+                        "id": g.id,
+                        "name": g.name,
+                        "len": g.genome_len,
+                        "contigs": g.n_contigs,
+                        "ori": g.ori,
+                        "contiguous": g.is_contiguous,
+                    }
+                    for g in m.genomes.values()
+                ],
+            },
+            indent=2,
+        )
+    )
     return 0
 
 
@@ -154,13 +169,23 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--db", required=True, help="anchor database directory")
     pr.add_argument("--output", required=True, help="output directory")
     pr.add_argument("--windows", help="window table from the Rust layer (used with --use-rust-windows)")
-    pr.add_argument("--window-anchors", default="auto",
-                    help="anchors per window: an integer, or 'auto' to size each enzyme by its anchor count")
+    pr.add_argument(
+        "--window-anchors",
+        default="auto",
+        help="anchors per window: an integer, or 'auto' to size each enzyme by its anchor count",
+    )
     pr.add_argument("--window-cap", type=int, default=100, help="upper bound on anchors per window in auto mode")
-    pr.add_argument("--per-enzyme-ori", dest="shared_ori", action="store_false",
-                    help="let every enzyme search for its own origin instead of sharing one")
-    pr.add_argument("--use-rust-windows", action="store_true",
-                    help="group by the Rust window_id instead of re-windowing per enzyme (Pilea-parity path)")
+    pr.add_argument(
+        "--per-enzyme-ori",
+        dest="shared_ori",
+        action="store_false",
+        help="let every enzyme search for its own origin instead of sharing one",
+    )
+    pr.add_argument(
+        "--use-rust-windows",
+        action="store_true",
+        help="group by the Rust window_id instead of re-windowing per enzyme (Pilea-parity path)",
+    )
     pr.add_argument("--count-model", choices=["auto", "ztp", "nb"], default="auto")
     pr.add_argument("--method", choices=["auto", "v_shape", "sorted"], default="auto")
     pr.add_argument("--min-windows", type=int, default=5)
@@ -172,8 +197,12 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--min-fraction", type=float, default=0.75)
     pr.add_argument("--max-dispersion", type=float, default=5.0)
     pr.add_argument("--min-containment", type=float, default=0.5)
-    pr.add_argument("--min-enzyme-fit-rate", type=float, default=0.8,
-                    help="flag a genome when fewer than this fraction of enzymes produced a usable fit")
+    pr.add_argument(
+        "--min-enzyme-fit-rate",
+        type=float,
+        default=0.8,
+        help="flag a genome when fewer than this fraction of enzymes produced a usable fit",
+    )
     pr.add_argument("--figures", action="store_true", help="write QC figures")
     pr.set_defaults(func=_profile, gc_correct=True, shared_ori=True)
 

@@ -31,15 +31,15 @@ from .ztp import solve_ztp_lambda
 
 __all__ = [
     "SimConfig",
-    "replication_log2_copy",
-    "simulate_counts",
-    "estimate_sorted",
-    "estimate",
-    "synthetic_anchors",
     "anchors_from_digest",
-    "run_grid",
+    "estimate",
+    "estimate_sorted",
+    "replication_log2_copy",
     "route_a",
     "route_b",
+    "run_grid",
+    "simulate_counts",
+    "synthetic_anchors",
 ]
 
 #: E. coli K-12 MG1655, the genome the report's simulations use.
@@ -215,8 +215,10 @@ def run_grid(
         depth_values = depths[set_name] if isinstance(depths, dict) else depths
         if np.isscalar(depth_values):
             depth_values = [float(depth_values)]
-        sig = sigma_eff.get(set_name, base.sigma_eff) if isinstance(sigma_eff, dict) else (
-            base.sigma_eff if sigma_eff is None else float(sigma_eff)
+        sig = (
+            sigma_eff.get(set_name, base.sigma_eff)
+            if isinstance(sigma_eff, dict)
+            else (base.sigma_eff if sigma_eff is None else float(sigma_eff))
         )
         for depth in np.atleast_1d(depth_values):
             for truth in log2_ptrs:
@@ -233,7 +235,12 @@ def run_grid(
                 )
                 ests = np.array(
                     [
-                        estimate(positions, simulate_counts(positions, cfg, np.random.default_rng(cfg.seed + 1000 * r)), cfg, estimator)
+                        estimate(
+                            positions,
+                            simulate_counts(positions, cfg, np.random.default_rng(cfg.seed + 1000 * r)),
+                            cfg,
+                            estimator,
+                        )
                         for r in range(cfg.n_reps)
                     ]
                 )

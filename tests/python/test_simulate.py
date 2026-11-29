@@ -2,7 +2,6 @@
 
 import numpy as np
 import pytest
-
 from sk2bgrow import simulate
 
 
@@ -37,7 +36,9 @@ def test_estimator_recovers_the_truth_at_high_depth():
     cfg = simulate.SimConfig(log2_ptr=1.0, per_site_depth=20.0, sigma_eff=0.05)
     counts = simulate.simulate_counts(pos, cfg, np.random.default_rng(1))
     assert simulate.estimate_sorted(pos, counts, cfg) == pytest.approx(1.0, abs=0.15)
-    assert simulate.estimate(pos, counts, cfg, "v_shape") == pytest.approx(1.0, abs=0.15)
+    assert simulate.estimate(pos, counts, cfg, "v_shape") == pytest.approx(
+        1.0, abs=0.15
+    )
 
 
 @pytest.mark.parametrize("coverage", [1.0, 5.0])
@@ -54,7 +55,9 @@ def test_route_a_ordering_matches_the_report(coverage):
 
 
 def test_route_a_improves_monotonically_with_coverage():
-    df = simulate.route_a(coverages=[1.0, 2.0, 5.0, 10.0], log2_ptrs=[1.0], n_reps=25, seed=1)
+    df = simulate.route_a(
+        coverages=[1.0, 2.0, 5.0, 10.0], log2_ptrs=[1.0], n_reps=25, seed=1
+    )
     for name, grp in df.groupby("anchor_set"):
         r = grp.sort_values("coverage")["rmse"].to_numpy()
         assert r[-1] < r[0], f"{name} did not improve with coverage"
@@ -64,7 +67,9 @@ def test_single_enzyme_collapses_at_low_coverage():
     df = simulate.route_a(coverages=[1.0], log2_ptrs=[1.0], n_reps=30, seed=2)
     single = df[df["anchor_set"] == "BcgI_single"].iloc[0]
     union = df[df["anchor_set"] == "union_16"].iloc[0]
-    assert single["rmse"] > 4 * union["rmse"], "the single-enzyme failure mode did not reproduce"
+    assert single["rmse"] > 4 * union["rmse"], (
+        "the single-enzyme failure mode did not reproduce"
+    )
 
 
 def test_route_b_union_wins_at_equal_read_budget():

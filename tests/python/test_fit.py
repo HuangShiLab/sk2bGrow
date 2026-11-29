@@ -2,12 +2,13 @@
 
 import numpy as np
 import pytest
-
 from conftest import GENOME_LEN, ORI
 from sk2bgrow import fit
 
 
-def v_profile(log2_ptr, n=300, noise=0.05, seed=0, ori=ORI, kink=None, second_slope=None):
+def v_profile(
+    log2_ptr, n=300, noise=0.05, seed=0, ori=ORI, kink=None, second_slope=None
+):
     rng = np.random.default_rng(seed)
     pos = np.sort(rng.uniform(0, GENOME_LEN, n))
     d = fit.circular_distance(pos, ori, GENOME_LEN)
@@ -69,7 +70,9 @@ def test_segmented_model_is_chosen_only_when_there_is_a_kink():
     plain = fit.fit_v_shape(pos, y, GENOME_LEN, se=np.full(pos.size, 0.03), ori=ORI)
     assert not plain.segmented, "BIC picked the 4-parameter model on a plain V"
 
-    kpos, ky = v_profile(2.0, n=400, noise=0.03, seed=6, kink=GENOME_LEN * 0.25, second_slope=0.0)
+    kpos, ky = v_profile(
+        2.0, n=400, noise=0.03, seed=6, kink=GENOME_LEN * 0.25, second_slope=0.0
+    )
     kinked = fit.fit_v_shape(kpos, ky, GENOME_LEN, se=np.full(kpos.size, 0.03), ori=ORI)
     assert kinked.segmented, "a hard kink should select the segmented model"
 
@@ -132,7 +135,9 @@ def test_fixed_origin_keeps_a_negative_noise_estimate():
 
 
 def test_too_few_windows_is_reported_not_guessed():
-    f = fit.fit_v_shape(np.array([0.0, 1.0, 2.0]), np.array([1.0, 2.0, 3.0]), GENOME_LEN)
+    f = fit.fit_v_shape(
+        np.array([0.0, 1.0, 2.0]), np.array([1.0, 2.0, 3.0]), GENOME_LEN
+    )
     assert not f.ok
     assert np.isnan(f.log2_ptr)
     assert "5" in f.note
@@ -163,9 +168,17 @@ def test_fit_windows_falls_back_on_fragmented_references(manifest, fragmented_ma
     pos, y = v_profile(1.0, n=120, seed=10)
     windows = pd.DataFrame(
         {
-            "sample": "S1", "genome_id": 0, "genome": "ecoli", "enzyme": "BcgI",
-            "global_mid": pos, "log2_rate": y, "log2_se": 0.05, "rate": 2**y,
-            "detected_fraction": 1.0, "dispersion": 1.0, "n_anchors": 100,
+            "sample": "S1",
+            "genome_id": 0,
+            "genome": "ecoli",
+            "enzyme": "BcgI",
+            "global_mid": pos,
+            "log2_rate": y,
+            "log2_se": 0.05,
+            "rate": 2**y,
+            "detected_fraction": 1.0,
+            "dispersion": 1.0,
+            "n_anchors": 100,
         }
     )
     good = fit.fit_windows(windows, manifest, method="auto")

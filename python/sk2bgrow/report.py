@@ -16,7 +16,7 @@ import pandas as pd
 
 from . import io as sk_io
 
-__all__ = ["OUTPUT_COLUMNS", "assemble", "apply_qc", "write_output", "plot_profile", "plot_forest", "write_qc_figures"]
+__all__ = ["OUTPUT_COLUMNS", "apply_qc", "assemble", "plot_forest", "plot_profile", "write_output", "write_qc_figures"]
 
 #: Column order of ``output.tsv``. The first block is Pilea-compatible.
 OUTPUT_COLUMNS = [
@@ -159,6 +159,7 @@ def write_output(df: pd.DataFrame, path: str | Path) -> Path:
 # figures (matplotlib is optional; missing it degrades to "no figures")
 # --------------------------------------------------------------------------
 
+
 def _plt():
     try:
         import matplotlib
@@ -167,7 +168,7 @@ def _plt():
         import matplotlib.pyplot as plt
 
         return plt
-    except Exception:  # pragma: no cover - depends on the environment
+    except (ImportError, RuntimeError):  # pragma: no cover - depends on the environment
         return None
 
 
@@ -223,7 +224,11 @@ def plot_forest(per_enzyme: pd.DataFrame, fused_row: pd.Series, path: str | Path
     ax.set_yticklabels(sel["enzyme"])
     ax.set_xlabel("log2(PTR)")
     p = fused_row.get("enzyme_consistency", np.nan)
-    ax.set_title(f"{fused_row['sample']} / {fused_row['genome']}  (Q p={p:.3g})" if np.isfinite(p) else f"{fused_row['sample']} / {fused_row['genome']}")
+    ax.set_title(
+        f"{fused_row['sample']} / {fused_row['genome']}  (Q p={p:.3g})"
+        if np.isfinite(p)
+        else f"{fused_row['sample']} / {fused_row['genome']}"
+    )
     ax.legend(fontsize=7, frameon=False)
     fig.tight_layout()
     path = Path(path)
@@ -233,7 +238,9 @@ def plot_forest(per_enzyme: pd.DataFrame, fused_row: pd.Series, path: str | Path
     return path
 
 
-def write_qc_figures(windows: pd.DataFrame, per_enzyme: pd.DataFrame, fused: pd.DataFrame, outdir: str | Path) -> list[Path]:
+def write_qc_figures(
+    windows: pd.DataFrame, per_enzyme: pd.DataFrame, fused: pd.DataFrame, outdir: str | Path
+) -> list[Path]:
     """Write one profile and one forest plot per (sample, genome)."""
     outdir = Path(outdir)
     written: list[Path] = []

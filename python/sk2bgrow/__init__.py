@@ -28,12 +28,12 @@ Module map, against the design report:
 __version__ = "0.1.0"
 
 __all__ = [
-    "io",
-    "ztp",
-    "gc_bias",
+    "dynamics",
     "fit",
     "fusion",
-    "dynamics",
+    "gc_bias",
+    "io",
     "report",
     "simulate",
+    "ztp",
 ]

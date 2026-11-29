@@ -2,7 +2,6 @@
 
 import numpy as np
 import pytest
-
 from conftest import make_counts
 from sk2bgrow import ztp
 
@@ -120,7 +119,9 @@ def test_ztp_logpmf_is_accurate_at_the_zero_boundary():
 
     k = np.arange(1, 8, dtype=float)
     for lam in [0.05, 0.5, 3.0]:
-        plain = k * np.log(lam) - lam - special.gammaln(k + 1.0) - np.log1p(-np.exp(-lam))
+        plain = (
+            k * np.log(lam) - lam - special.gammaln(k + 1.0) - np.log1p(-np.exp(-lam))
+        )
         assert ztp.ztp_logpmf(k, lam) == pytest.approx(plain, rel=1e-12)
 
 
