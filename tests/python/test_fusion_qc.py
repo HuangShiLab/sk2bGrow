@@ -7,9 +7,8 @@ naturally filter on do not mean what their names suggest. The tests below pin
 the parts that are now fixed and mark the parts that are not, so the gap is
 visible in CI rather than rediscovered on a cluster.
 
-The ``xfail(strict=True)`` tests assert the behaviour we want. They fail today.
-When one is fixed it will XPASS, which strict mode reports as an error — that is
-the signal to delete the marker.
+The ``xfail(strict=True)`` tests below were removed on 2026-12-27 after the
+coverage denominator, trace-coverage gate and negative-``r2`` gate were fixed.
 """
 
 from __future__ import annotations
@@ -113,14 +112,11 @@ def test_negative_r2_is_carried_forward():
 
 
 # --------------------------------------------------------------------------
-# Not fixed: each of these changes reported numbers, so they wait for the
-# C5 rescore rather than landing mid-run.
+# Previously deferred QC gates. Each change affects reported numbers, so it is
+# covered here rather than folded silently into another assertion.
 # --------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True, reason="no coverage gate exists anywhere in fit or fuse"
-)
 def test_trace_coverage_estimate_is_withheld():
     """A genome at 0.02 counts per anchor should not receive a PTR estimate.
 
@@ -132,9 +128,6 @@ def test_trace_coverage_estimate_is_withheld():
     assert bool(out["ok"].iloc[0]) is False
 
 
-@pytest.mark.xfail(
-    strict=True, reason="coverage averages surviving enzymes only, unweighted"
-)
 def test_reported_coverage_is_not_survivorship_biased():
     """``coverage`` must describe the genome, not the enzymes that succeeded.
 
@@ -161,9 +154,6 @@ def test_reported_coverage_is_not_survivorship_biased():
     assert out["coverage"].iloc[0] == pytest.approx(truth, rel=0.25)
 
 
-@pytest.mark.xfail(
-    strict=True, reason="fuse ignores r2; fit's ok flag is only a sign check"
-)
 def test_worse_than_constant_fit_is_excluded_from_fusion():
     """An enzyme whose fit is worse than a constant should not be fused in.
 
@@ -177,6 +167,7 @@ def test_worse_than_constant_fit_is_excluded_from_fusion():
         errors={"BcgI": 0.20, "AlfI": 0.25},
         n_anchors={"BcgI": 2000, "AlfI": 1800},
         r2={"BcgI": -0.03, "AlfI": 0.60},  # type: ignore[call-arg]
+        min_r2=-0.02,
     )
     assert res.n_enzymes == 1
     assert "BcgI" in res.excluded

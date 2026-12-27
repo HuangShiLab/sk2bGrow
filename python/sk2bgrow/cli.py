@@ -67,14 +67,21 @@ def _profile(args: argparse.Namespace) -> int:
     n_ok = int(per_enzyme["ok"].sum())
     print(f"[sk2bgrow.py] {n_ok}/{len(per_enzyme)} per-enzyme fits usable", file=sys.stderr)
 
-    fused = fusion.fuse_table(per_enzyme, alpha=args.alpha, min_anchors=args.min_anchors_per_enzyme)
-
     stats = {}
     for c in args.counts:
         sp = sk_io.stats_path_for(c)
         if sp.exists():
             s = sk_io.read_stats(sp)
             stats[str(s.get("sample", sp.stem))] = s
+
+    fused = fusion.fuse_table(
+        per_enzyme,
+        stats=stats,
+        alpha=args.alpha,
+        min_anchors=args.min_anchors_per_enzyme,
+        min_r2=-0.02,
+        min_coverage=args.min_coverage,
+    )
 
     table = report.assemble(fused, manifest, stats)
     table = report.apply_qc(

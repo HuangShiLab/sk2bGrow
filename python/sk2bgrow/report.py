@@ -133,6 +133,8 @@ def apply_qc(
             why.append(f"ori_confidence {oc:.2f} < {min_ori_confidence}")
         if not np.isfinite(r.get("log2_ptr", np.nan)):
             why.append("no PTR estimate")
+        if not bool(r.get("ok", True)):
+            why.append("fused estimate withheld (trace coverage or failed fusion)")
         reasons.append("; ".join(why) if why else "")
     out["qc_reason"] = reasons
     out["pass_qc"] = [r == "" for r in reasons]

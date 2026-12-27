@@ -123,8 +123,10 @@ def fuse(
     estimates: dict[str, float],
     errors: dict[str, float],
     n_anchors: dict[str, int] | None = None,
+    r2: dict[str, float] | None = None,
     alpha: float = DEFAULT_ALPHA,
     min_anchors: int = MIN_ANCHORS_PER_ENZYME,
+    min_r2: float | None = None,
     random_effects: str = "auto",
 ) -> FusionResult:
     """Fuse per-enzyme log2(PTR) estimates.
@@ -132,10 +134,9 @@ def fuse(
     ``random_effects`` is ``"auto"`` (escalate when Q rejects), ``"always"`` or
     ``"never"``.
 
-    A single surviving enzyme is fused trivially and reported with
-    ``n_enzymes = 1``: there is nothing wrong with the estimate, but the
-    cross-enzyme QC that motivates this whole design is simply unavailable, and
-    the ``note`` says so.
+    ``min_r2`` excludes fits worse than a horizontal line before fusion. It is
+    optional so older callers keep the sign-only gate; new table-based callers
+    should set it explicitly (the CLI uses ``-0.02``).
     """
     excluded: dict[str, str] = {}
     names: list[str] = []
@@ -147,6 +148,8 @@ def fuse(
             excluded[name] = "no usable standard error"
         elif n_anchors is not None and n_anchors.get(name, 0) < min_anchors:
             excluded[name] = f"only {n_anchors.get(name, 0)} anchors (< {min_anchors})"
+        elif min_r2 is not None and r2 is not None and np.isfinite(r2.get(name, np.nan)) and r2[name] < min_r2:
+            excluded[name] = f"r2 {r2[name]:.2f} < {min_r2:.2f}"
         else:
             names.append(name)
 
@@ -208,19 +211,26 @@ def fuse(
 
 def fuse_table(
     per_enzyme: pd.DataFrame,
+    stats: dict[str, dict] | None = None,
     alpha: float = DEFAULT_ALPHA,
     min_anchors: int = MIN_ANCHORS_PER_ENZYME,
+    min_r2: float | None = None,
     random_effects: str = "auto",
+    min_coverage: float = 1.0,
 ) -> pd.DataFrame:
     """Fuse a per-enzyme fit table into one row per (sample, genome).
 
     Expects the output of :func:`sk2bgrow.fit.fit_windows`. Rows with
     ``ok == False`` are excluded with their ``note`` recorded, so the reason a
     given enzyme dropped out survives into the report rather than vanishing.
+    ``stats`` is the per-sample JSON emitted by the Rust counter. When supplied,
+    genome coverage is the resolved fraction of all extracted reads. Without it,
+    coverage falls back to the mean per-enzyme rate over every attempted row,
+    including fits that failed, so successful enzymes do not bias the denominator.
     """
     rows = []
     for (sample, genome_id, genome), grp in per_enzyme.groupby(["sample", "genome_id", "genome"], sort=True):
-        est, err, na, pre_excluded = {}, {}, {}, {}
+        est, err, na, r2s, pre_excluded = {}, {}, {}, {}, {}
         for _, r in grp.iterrows():
             enzyme = str(r["enzyme"])
             if not bool(r.get("ok", True)):
@@ -229,9 +239,27 @@ def fuse_table(
             est[enzyme] = float(r["log2_ptr"])
             err[enzyme] = float(r["se"])
             na[enzyme] = int(r.get("n_anchors", 0))
-        res = fuse(est, err, na, alpha=alpha, min_anchors=min_anchors, random_effects=random_effects)
+            if "r2" in r:
+                r2s[enzyme] = float(r["r2"])
+        res = fuse(
+            est,
+            err,
+            na,
+            r2=r2s,
+            alpha=alpha,
+            min_anchors=min_anchors,
+            min_r2=min_r2,
+            random_effects=random_effects,
+        )
         res.excluded.update(pre_excluded)
         n_attempted = len(grp)
+
+        counting = stats.get(sample, {}).get("counting", {}) if stats else {}
+        tags = counting.get("motif_hits", 0) - counting.get("tag_truncated", 0) - counting.get("tag_ambiguous", 0)
+        if tags > 0:
+            coverage = counting.get("tag_matched", 0) / tags if tags > 0 else np.nan
+        else:
+            coverage = float(grp["mean_rate"].mean()) if len(grp) else np.nan
 
         used = grp[grp["enzyme"].isin(res.used)]
         lo, hi = res.ci()
@@ -259,7 +287,9 @@ def fuse_table(
                 "enzyme_i2": res.i2,
                 "tau2": res.tau2,
                 "fusion_model": res.model,
-                "ok": res.ok,
+                "ok": bool(
+                    res.ok and np.isfinite(res.log2_ptr) and (not np.isfinite(coverage) or coverage >= min_coverage)
+                ),
                 "consistent": res.consistent,
                 # ``consistent`` is True both when the enzymes agreed and when
                 # there was only one of them, so a filter that reads it alone
@@ -278,7 +308,7 @@ def fuse_table(
                 "n_windows": int(used["n_windows_used"].sum()) if len(used) else 0,
                 "ori": float(used["ori"].median()) if len(used) and used["ori"].notna().any() else np.nan,
                 "ori_confidence": float(used["ori_confidence"].median()) if len(used) else np.nan,
-                "coverage": float(used["mean_rate"].mean()) if len(used) else np.nan,
+                "coverage": coverage,
                 "dispersion": float(used["mean_dispersion"].mean()) if len(used) else np.nan,
                 "fraction": float(used["mean_detected_fraction"].mean()) if len(used) else np.nan,
                 "method": ",".join(sorted(set(used["method"]))) if len(used) else "none",
