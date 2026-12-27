@@ -30,7 +30,7 @@ import numpy as np
 import pandas as pd
 from statsmodels.nonparametric.smoothers_lowess import lowess
 
-__all__ = ["GcCurve", "add_anchor_offsets", "apply_to_windows", "enzyme_efficiency", "fit_curves", "tukey_mask"]
+__all__ = ["GcCurve", "add_anchor_offsets", "apply_to_windows", "fit_curves", "tukey_mask"]
 
 _PSEUDO = 0.5
 
@@ -184,26 +184,3 @@ def tukey_mask(values: np.ndarray, k: float = 1.5) -> np.ndarray:
     if iqr <= 0:
         return finite
     return finite & (v >= q1 - k * iqr) & (v <= q3 + k * iqr)
-
-
-def enzyme_efficiency(counts: pd.DataFrame, usable_only: bool = True) -> pd.DataFrame:
-    """Median count per anchor for each enzyme, relative to the panel median.
-
-    Reported for QC only. An enzyme whose efficiency is far below its peers in a
-    given sample is a candidate for digestion failure or methylation sensitivity
-    (report risk R1) — but, per this module's docstring, it does not by itself
-    bias that enzyme's PTR.
-    """
-    df = counts[counts["usable"]] if usable_only else counts
-    if df.empty:
-        return pd.DataFrame(
-            columns=["sample", "genome_id", "enzyme", "median_count", "mean_count", "n_anchors", "rel_efficiency"]
-        )
-    g = (
-        df.groupby(["sample", "genome_id", "enzyme"], sort=True)["count"]
-        .agg(median_count="median", mean_count="mean", n_anchors="size")
-        .reset_index()
-    )
-    ref = g.groupby(["sample", "genome_id"])["mean_count"].transform("median")
-    g["rel_efficiency"] = np.where(ref > 0, g["mean_count"] / ref, np.nan)
-    return g

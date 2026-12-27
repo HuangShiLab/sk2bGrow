@@ -89,5 +89,4 @@ single-sample four-dimensional profile (taxonomy + ANI + SV + PTR) demonstrated.
 | R2 | shared anchors across co-occurring strains | strain-specific anchors only; accept the sensitivity loss |
 | R3 | multi-fork profile non-linearity | segmented model exists; needs validation at PTR > 2 |
 | R4 | ori annotation coverage for MAGs | joint search + `ori_confidence`, cross-checked against Ori-Finder |
-| — | `BslFI` density vs its `GGGAC` motif | reconcile against `bsyn::enzyme` ([`../enzymes.md`](../enzymes.md)) |
 | — | HaeIV ⊂ Hin4I breaks strata independence | handled in counting; quantify the effect on the χ² test |

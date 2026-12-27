@@ -20,16 +20,16 @@
 //!
 //! | module | role | reuse source |
 //! |---|---|---|
-//! | [`seq`] | IUPAC / 2-bit / Hamming primitives | `bsyn::seq` |
-//! | [`enzyme`] | the 16 Type IIB panel | `bsyn::enzyme` |
-//! | [`digest`] | in silico digestion | `bsyn::digest` |
-//! | [`tgt`] | TGT v2 read/write | `bsyn::tgt` |
+//! | [`seq`] | IUPAC / 2-bit / Hamming primitives |
+//! | [`enzyme`] | the 16 Type IIB panel |
+//! | [`digest`] | in silico digestion |
+//! | [`tgt`] | TGT v2 read/write |
 //! | [`anchor_db`] | anchor library + uniqueness masking | Pilea `sketch.py` (index side) |
 //! | [`window`] | equal-anchor adaptive windows | Pilea 25 kb windows |
 //! | [`count`] | reads -> anchors, <=2 mismatch | Syn2bANI `tag_matcher.rs` |
 //! | [`em`] | shared-anchor reassignment | Pilea/sylph containment EM |
 //! | [`ori`] | ori annotation + coarse grid search | new |
-//! | [`scaffold`] | MAG contig ordering | `bsyn scaffold` |
+//! | [`scaffold`] | MAG contig ordering |
 
 pub mod anchor_db;
 pub mod count;

@@ -4,7 +4,7 @@ Three on-disk contracts. Changing any of them is a breaking change.
 
 ## TGT v2 — a digested genome
 
-Ordered tags + inter-tag gaps + contig metadata. Reuse target: `bsyn::tgt`.
+Ordered tags + inter-tag gaps + contig metadata.
 
 ### Binary
 
@@ -169,10 +169,3 @@ interval was widened to account for real between-enzyme variance.
 
 Written with `%.10g`, not `%.6g`: the `ori` column is a genome coordinate, and six
 significant digits round 3 923 883 to 3 923 880.
-
-## `bsyn` interop
-
-The `bsyn` cargo feature is reserved for replacing the vendored `digest`/`tgt`
-implementations with upstream Syn2b. The reconciliation checklist —
-what must match exactly, what may differ harmlessly — is in
-[`../enzymes.md`](../enzymes.md).

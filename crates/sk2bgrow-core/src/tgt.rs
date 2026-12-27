@@ -1,6 +1,5 @@
 //! TGT v2 (Tag–Gap–Tag): the on-disk representation of a digested genome.
 //!
-//! Reuse target: `bsyn::tgt` (tag / gap / record / reader / writer). A genome is
 //! an ordered tag sequence plus the gaps between consecutive tags plus contig
 //! metadata — the structure the design report leans on for adaptive windows
 //! (§6.3) and per-enzyme stratification (§6.2).
@@ -193,13 +192,6 @@ impl Tgt {
             };
             prev = Some((r.contig_id, r.position));
         }
-    }
-
-    /// Records belonging to one enzyme, in genome order.
-    pub fn by_enzyme(&self, enzyme_idx: u8) -> impl Iterator<Item = &TgtRecord> {
-        self.records
-            .iter()
-            .filter(move |r| r.enzyme_idx == enzyme_idx)
     }
 
     /// Global coordinate of a record: `contig.offset + position`. This is the

@@ -1,7 +1,6 @@
 //! Nucleotide primitives: IUPAC matching, reverse complement, 2-bit packing, GC.
 //!
-//! Mirrors the helpers in Syn2b's `bsyn::seq`; kept vendored so the workspace
-//! builds standalone (see the `bsyn` feature in Cargo.toml).
+//! Sequence helpers shared by digestion, matching and screening.
 
 /// Bitmask encoding of an IUPAC code: bit0=A, bit1=C, bit2=G, bit3=T.
 /// `N` is 0b1111, an unrecognised byte is 0 and therefore matches nothing.

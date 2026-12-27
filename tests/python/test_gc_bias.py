@@ -147,16 +147,3 @@ def test_tukey_mask_fences_outliers():
     # A degenerate distribution keeps everything rather than rejecting all of it.
     assert gc_bias.tukey_mask(np.full(10, 5.0)).all()
     assert gc_bias.tukey_mask(np.array([1.0, np.nan, 3.0])).sum() == 2
-
-
-def test_enzyme_efficiency_is_relative_to_the_panel():
-    df = make_counts(n_per_enzyme=500, enzymes=("BcgI", "AlfI", "CjeI"), seed=5)
-    df.loc[df["enzyme"] == "AlfI", "count"] = (
-        df.loc[df["enzyme"] == "AlfI", "count"] * 0.25
-    ).astype(int)
-    eff = gc_bias.enzyme_efficiency(df)
-    alfi = float(eff.loc[eff["enzyme"] == "AlfI", "rel_efficiency"].iloc[0])
-    assert alfi < 0.4
-    assert float(
-        eff.loc[eff["enzyme"] == "BcgI", "rel_efficiency"].iloc[0]
-    ) == pytest.approx(1.0, abs=0.15)

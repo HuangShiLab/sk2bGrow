@@ -4,7 +4,7 @@
 
 | layer | role | language | reuse source |
 |---|---|---|---|
-| anchor index | in silico digestion, TGT IO, anchor library | Rust | Syn2b (`bsyn`), Syn2bANI |
+| anchor index | in silico digestion, TGT IO, anchor library | Rust | |
 | counting | reads → anchor counts, shared-anchor EM | Rust | Syn2bANI `tag_matcher.rs`; Pilea `kmc.pyx`/`io.pyx` |
 | statistics | ZTP/NB rates, GC correction, V-fit, fusion | Python | Pilea `ztp.py`, `profile.py`, `sketch.py` |
 | CLI | subcommands, scheduling, reporting | Rust (clap) + Python (argparse) | Pilea `cli.py`, Syn2b `main.rs` |
@@ -35,17 +35,17 @@ enforced by `sk2bgrow_core::count::COUNT_TABLE_HEADER` on one side and
 
 | module | role | notes |
 |---|---|---|
-| `seq` | IUPAC, revcomp, 2-bit packing, bounded Hamming | vendored from `bsyn::seq` |
+| `seq` | IUPAC, revcomp, 2-bit packing, bounded Hamming | sequence primitives |
 | `enzyme` | the 16-enzyme panel | `enzyme_idx` is persisted — never reorder |
 | `digest` | in silico digestion, density report | palindrome dedup lives here |
-| `tgt` | TGT v2 binary (48 B/record) and text | `bsyn::tgt` layout, plus `flags` and `local_gc` |
+| `tgt` | TGT v2 binary (48 B/record) and text | plus `flags` and `local_gc` |
 | `fasta` | FASTA/FASTQ streaming, transparent gzip | `MultiGzDecoder`, not `GzDecoder` |
 | `anchor_db` | anchor library, uniqueness masking, persistence | masking computed once at build time |
 | `window` | equal-anchor and fixed-bp windows | never spans a contig |
 | `count` | motif-seeded matching with a mismatch budget | see below |
 | `em` | shared-anchor reassignment | abundance from unique anchors only |
 | `ori` | annotation table + coarse circular grid search | refined fit is in Python |
-| `scaffold` | order and orient MAG contigs against a reference | `bsyn scaffold` |
+| `scaffold` | order and orient MAG contigs against a reference | |
 
 ### `python/sk2bgrow`
 
@@ -104,8 +104,5 @@ EM needs*.
 ## Dependencies
 
 **Rust** — `clap`, `rayon`, `serde` + `bincode`, `flate2`, `anyhow`, `thiserror`.
-A `bsyn` cargo feature is reserved for swapping the vendored digest/TGT
-implementation for upstream Syn2b.
-
-**Python** — `numpy`, `scipy`, `pandas`, `statsmodels`, `pyarrow`; `matplotlib`
+**Python** — `numpy`, `scipy`, `pandas`, `statsmodels`; `matplotlib`
 optional (missing it degrades to "no figures", never to an error).

@@ -127,7 +127,7 @@ make test          # cargo test --workspace && pytest
 
 Milestone **M1** of the plan in [`docs/design/04-roadmap.md`](docs/design/04-roadmap.md):
 the full pipeline runs end to end and recovers planted PTR values in simulation.
-95 Rust tests and 117 Python tests, plus `scripts/smoke.sh`, which builds a
+95 Rust tests and 116 Python tests, plus `scripts/smoke.sh`, which builds a
 1.5 Mb genome with a planted gradient and checks the whole stack recovers it —
 currently log2(PTR) 0.985 against a planted 1.0, origin within 417 bp of the
 planted 150 kb, all 16 enzymes fitting and agreeing (I² = 0).

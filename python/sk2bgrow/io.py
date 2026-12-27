@@ -81,16 +81,6 @@ def read_counts(path: str | Path) -> pd.DataFrame:
     return df
 
 
-def read_windows(path: str | Path) -> pd.DataFrame:
-    """Read the window table emitted by ``sk2bgrow profile``."""
-    path = Path(path)
-    df = pd.read_csv(path, sep="\t")
-    missing = [c for c in WINDOW_COLUMNS if c not in df.columns]
-    if missing:
-        raise Sk2bIoError(f"{path}: window table is missing columns {missing}")
-    return df
-
-
 @dataclass(frozen=True)
 class GenomeInfo:
     """One genome's entry from the database manifest."""

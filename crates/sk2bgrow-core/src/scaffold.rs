@@ -16,7 +16,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use crate::anchor_db::AnchorDb;
-use crate::tgt::{ContigMeta, Tgt};
+use crate::tgt::Tgt;
 
 /// Orientation of a draft contig relative to the reference.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -233,23 +233,11 @@ pub fn apply(draft: &mut Tgt, result: &ScaffoldResult) {
     draft.recompute_gaps();
 }
 
-/// Contigs the scaffold could not place, as a set of ids for masking.
-pub fn unplaced_contigs(result: &ScaffoldResult) -> Vec<u16> {
-    result.unplaced.clone()
-}
-
-/// Convenience: contig metadata sorted by final offset.
-pub fn ordered_contigs(draft: &Tgt) -> Vec<&ContigMeta> {
-    let mut v: Vec<&ContigMeta> = draft.contigs.iter().collect();
-    v.sort_by_key(|c| c.offset);
-    v
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::anchor_db::{Anchor, BuildParams, GenomeMeta};
-    use crate::tgt::{ContigKind, TgtRecord};
+    use crate::tgt::{ContigKind, ContigMeta, TgtRecord};
 
     fn ref_db(tags: &[(u64, u64)]) -> AnchorDb {
         // tags: (hash, position) on a single 1 Mb reference contig.

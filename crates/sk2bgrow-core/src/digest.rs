@@ -135,19 +135,6 @@ pub struct DensityReport {
     pub per_25kb: f64,
 }
 
-impl DensityReport {
-    /// Tags per Mb for one enzyme, in the units of report table §4.1.
-    pub fn density_per_mb(&self, enzyme_name: &str) -> Option<f64> {
-        if self.genome_len == 0 {
-            return None;
-        }
-        self.per_enzyme
-            .iter()
-            .find(|(n, _)| n == enzyme_name)
-            .map(|(_, c)| *c as f64 / (self.genome_len as f64 / 1e6))
-    }
-}
-
 /// Collapse tags into independent loci: sorted by position, merging any two
 /// whose windows start within `merge_window` bp *on the same contig*.
 pub fn merge_union(sites: &[Site], merge_window: u64) -> Vec<(u16, u64)> {
